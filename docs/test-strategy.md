@@ -1,397 +1,110 @@
-# 테스트 전략 문서
+# 테스트 전략
 
-## 📖 목차
-1. [테스트 전략 개요](#테스트-전략-개요)
-2. [테스트 피라미드](#테스트-피라미드)
-3. [주소 검색 테스트 전략](#주소-검색-테스트-전략)
-4. [CI/CD 전략](#cicd-전략)
-5. [권장 사항](#권장-사항)
+> 대상: 마켓컬리 운영 사이트(`https://www.kurly.com`). 소스코드·DB·테스트 계정 발급 권한이 없는 **블랙박스 외부 사이트**.
+> 이 문서는 이 레포에 실제로 있는 테스트·설정만 기준으로 씁니다. (2026-11-19 재작성 — 이전 버전을 폐기한 이유는 맨 아래)
 
 ---
 
-## 테스트 전략 개요
+## 1. 전제와 제약
 
-### 기본 원칙
+| 제약 | 전략에 미친 영향 |
+|---|---|
+| 운영 사이트라 코드·DB 접근 불가 | 단위 테스트·코드 커버리지는 측정 대상이 아님. 화면(UI)과 브라우저가 받는 API 응답만 검증 |
+| 실제 주문·결제 불가 | 결제 금액 로직은 `payment/calculate` API를 `page.route()`로 목킹해서 화면 바인딩만 검증 |
+| 사이트가 예고 없이 바뀜 (배너, 가격, 프로모션) | 텍스트·가격 표시값 대신 상품 번호(`/goods/{no}`)나 API 데이터로 비교. 시각 비교는 잘 안 바뀌는 헤더만 |
+| 실사이트에 이미 있는 결함 | 매일 빨간불이 되지 않도록 known issue로 분리 (3장) |
 
-1. **빠른 피드백**: CI/CD에서 5-10분 내 결과 확인
-2. **안정성 우선**: Flaky Test 최소화 (성공률 95% 이상)
-3. **핵심 집중**: 비즈니스 크리티컬한 기능 우선
-4. **유지보수 고려**: 복잡도 최소화, 문서화 철저
+## 2. 무엇을 우선 테스트하나 (리스크 기준)
 
----
+돈·주문과 직접 연결되는 흐름을 먼저, 그다음 사용자가 가장 자주 쓰는 탐색 흐름 순서로 골랐습니다.
 
-## 테스트 피라미드
+| 우선순위 | 영역 | 이유 | 테스트 |
+|---|---|---|---|
+| 1 | 장바구니 담기·수량 | 주문 금액에 바로 영향 | `ui_goods_cart`, `ui_cart_quantity`, `ui_goods_duplicate`, `ui_boundary_values`(최소 수량 1) |
+| 1 | 결제 금액 표시 | 금액 오표기는 금전 문제 | `ui_cart_payment_mock` (API 목킹: 정상 바인딩 / 서버 오류 / 무료배송 표기 일관성) |
+| 1 | 비회원 결제 차단, 로그인 실패 | 권한 경계 | `ui_guest_checkout_requires_login`, `ui_login_failed` |
+| 2 | 검색·정렬·페이지네이션 | 핵심 탐색 경로 | `ui_search`, `ui_sort_*`, `ui_pagination`, `ui_no_search_result`, `ui_blank_search`, `ui_api_hybrid` |
+| 3 | 접근성, 반응형, 헤더 시각 회귀 | 사용성·회귀 감지 | `ui_accessibility`, `ui_responsive`, `ui_visual_regression` |
 
-### 이상적인 비율
+### 범위에서 뺀 것과 이유
 
-```
-        ┌──────────────┐
-        │  E2E (10%)   │  ← Smoke Test, Critical Path
-        │  느림, 깨짐  │     실행 시간: 5-10분
-        ├──────────────┤
-        │Integration   │  ← API Test, DB Test
-        │   (30%)      │     실행 시간: 2-5분
-        ├──────────────┤
-        │  Unit Test   │  ← Component Test, Logic
-        │   (60%)      │     실행 시간: < 1분
-        └──────────────┘
-```
+| 뺀 것 | 이유 |
+|---|---|
+| 실제 주문·결제 완료 | 운영 사이트에 실주문이 생김. 금액 표시는 목킹으로 대체 |
+| 주소 검색 전체 플로우 (우편번호 iframe 안 입력·선택·저장) | 외부 서비스(우편번호 iframe) 의존이라 불안정. **팝업이 열리고 배송지 URL로 가는지까지만** 검증 (`ui_address_search`) |
+| 페이지 전체 스크린샷 비교 | 배너 회전·가격 변동으로 매번 diff 발생 → 신뢰할 수 없는 테스트. 헤더(GNB) 영역만 비교 |
+| 로그인 필요 테스트의 CI 실행 | 실계정 세션이 필요해 CI에서는 skip, 로컬에서 `npm run test:auth`로 실행 |
 
-### 주소 검색 기능 적용
+## 3. 판정 기준: 통과 / flaky / known issue / 실패
 
-| 레벨 | 테스트 유형 | 범위 | 목적 | 속도 |
-|------|------------|------|------|------|
-| **E2E** | Simple E2E | 팝업 연동 확인 | Smoke Test | 10초 |
-| **Integration** | API Test | 주소 저장 로직 | 핵심 비즈니스 | 2초 |
-| **Unit** | Component Test | 입력 필드 검증 | UI 로직 | < 1초 |
+결과를 "다음에 무엇을 해야 하나" 기준으로 나눕니다 (`src/tests/reporters/classify.ts`).
 
----
+| 분류 | 조건 | 할 일 |
+|---|---|---|
+| ✅ 통과 | 첫 시도 통과 | 없음 |
+| 🔁 flaky | 첫 시도 실패, 재시도 통과 (CI retries 1) | 안정화 대상 |
+| 📌 known issue | `test.fail()`로 표시한 실사이트 결함이 예상대로 실패 | 없음 (사이트 수정 대기) |
+| ❌ 실패 | 새 회귀 또는 테스트 코드 결함. **known issue가 예상과 달리 통과한 경우도 포함** | 확인 필요. 후자는 `test.fail()` 제거 |
 
-## 주소 검색 테스트 전략
+현재 known issue (실사이트 결함):
+- 반응형: mobile·tablet 폭에서 가로 스크롤 발생 (2026-09-13 확인)
+- 무료배송 표기: 결제금액 패널은 "0원", 상품 요약 줄은 "무료"로 서로 다름
 
-### 전체 플로우
+**접근성은 `test.fail()`을 쓰지 않음.** `test.fail()`은 실패 이유를 가리지 않아서 페이지 로드 실패까지 "예상된 실패"로 묻힙니다. 그래서 2026-11-01 실측 위반(button-name, image-alt, color-contrast, link-name)을 기준선으로 두고, **기준선에 없는 새 critical/serious 위반만** 실패시킵니다. 검사 규칙 수가 20개 이하면(빈 화면 검사) 실패합니다.
 
-```
-사용자 플로우:
-주소 검색 버튼 클릭
-  → 팝업 열림 (다음 우편번호)
-  → 주소 검색
-  → 주소 선택
-  → 상세주소 입력
-  → 저장
-```
+## 4. 대기·안정화 원칙
 
-### 테스트 계층별 접근
+- 고정 대기(`waitForTimeout`)는 쓰지 않음. 조건 기반 대기만 사용
+- 장바구니 담기 성공은 토스트가 아니라 **담기 API 응답**(`status 200` + `success: true`)으로 판정. `waitForResponse`는 클릭 **전에** 등록
+- 여러 동작을 묶어 재시도해야 할 때(hover → 툴팁 확인)는 `expect().toPass()`
+- 로케이터는 접근성 이름·상품 번호처럼 표시 문구가 바뀌어도 흔들리지 않는 것 우선
 
-#### 1. E2E Layer (10% - Smoke Test만)
+## 5. 실행 구성
 
-**목적**: 핵심 플로우가 작동하는지만 확인
+| 언제 | 무엇을 | 브라우저 |
+|---|---|---|
+| PR | `@regression` (`npm run test:ui:all`) | Chromium + Edge |
+| main push, 매일 1회 스케줄, 수동 | `@regression` (`npm run test:ci`, workers 2) | Chromium |
+| 매주 월요일, 수동 | `@visual` 헤더 시각 회귀 (별도 워크플로우) | Chromium |
+| 로컬 | `@smoke`, `@auth` | Chromium |
 
-```typescript
-// ✅ Simple E2E - CI에 포함
-test('주소 검색 팝업 연동 확인', async ({ page }) => {
-    // 팝업이 열리고 다음 우편번호 서비스인지만 확인
-    const popup = await page.waitForEvent('popup');
-    expect(popup.url()).toContain('postcode');
-});
-```
+- CI 설정: `retries 1`, `trace: on-first-retry`, 실패 시 스크린샷. trace·스크린샷·분류표는 Artifact로 업로드
+- 시각 회귀는 메인 워크플로우와 분리. 디자인 변경으로 깨져도 회귀 배지에 영향이 없도록
+- 시각 회귀 기준 이미지는 CI와 같은 Linux 환경(Dockerfile)에서 생성. Windows에서 만들면 폰트 렌더링 차이로 CI에서 항상 실패
+- 같은 실행 결과(`results.json`)로 AutoTC `release_report.py`가 Go / Caution / No-Go 배포 판단을 Slack에 보냄
 
-**범위:**
-- 팝업 연동 확인만
-- 전체 플로우는 테스트 안 함 (너무 느리고 불안정)
+## 6. 측정 결과
 
-**실행 환경:**
-- ✅ CI/CD: 매 배포 전
-- ✅ Schedule: 매일 밤 12시
-- ✅ PR: Pull Request 생성 시
+2026-11-01 테스트 고도화 후 실측 ([상세](./changes/2026-11-01_test-hardening.md)):
 
----
+| 대상 | 수정 전 | 수정 후 |
+|---|---|---|
+| 주소검색 + 장바구니 담기·수량 (`--repeat-each=5`) | 10/15 (장바구니 수량 0/5) | 20/20 |
+| 전체 regression (CI 설정) | 22 통과 / 3 실패(known 처리 전) / 1 스킵 | 29 통과 / 3 known issue / 0 실패 / 0 flaky / 0 스킵 |
 
-#### 2. Integration Layer (30% - API Test)
+측정하면서 바뀐 판단:
+- 매일 실패하던 4건은 flaky가 아니라 **사이트 결함**이었음 → known issue로 분리
+- 가격정렬 실패는 정렬 결함이 아니었음. 테스트가 쿠폰가·첫구매가 같은 **화면 표시가를 파싱한 문제**였고, 검색 API로 확인해 보니 정렬은 정확했음 → 정렬 기준은 API 데이터로, 화면은 "API 순서대로 그렸나"로 나눠 검증 (`ui_api_hybrid`)
 
-**목적**: 핵심 비즈니스 로직 검증
+## 7. 새 테스트 추가 기준
 
-```typescript
-// ✅ API Test - CI의 메인 검증
-test('주소 저장 API 검증', async ({ request }) => {
-    const response = await request.post('/api/user/address', {
-        data: {
-            zipcode: '13536',
-            roadAddress: '경기 성남시 분당구 판교역로 6-3',
-            detailAddress: '101동 101호'
-        }
-    });
-
-    expect(response.status()).toBe(200);
-
-    const data = await response.json();
-    expect(data.address.zipcode).toBe('13536');
-    expect(data.address.roadAddress).toContain('판교역로');
-});
-```
-
-**범위:**
-- 주소 저장/수정/삭제 API
-- 주소 유효성 검증
-- 에러 케이스 (잘못된 우편번호, 필수값 누락 등)
-
-**실행 환경:**
-- ✅ CI/CD: 매 커밋
-- ✅ Local: 개발 중 수시로
+- 2장 우선순위 표의 어느 리스크를 막는지 말할 수 있는가
+- 실사이트 데이터 변동(가격, 배너, 재고)에 흔들리지 않는 비교 기준인가
+- `--repeat-each=5` 로컬 반복에서 전부 통과하는가
+- 실패했을 때 제품 결함 / 테스트 결함 / 환경 문제 중 무엇인지 가를 수 있는 증거(API 응답, trace)가 남는가
 
 ---
 
-#### 3. Unit Layer (60% - Component Test)
-
-**목적**: 개별 컴포넌트 검증
-
-```typescript
-// ✅ Component Test
-test('상세주소 입력 필드 검증', async ({ page }) => {
-    await page.goto('/address/new');
-
-    const detailInput = page.locator('input[name="detailAddress"]');
-
-    // 빈 값 검증
-    await expect(detailInput).toBeEmpty();
-
-    // 입력 검증
-    await detailInput.fill('101동 101호');
-    await expect(detailInput).toHaveValue('101동 101호');
-
-    // 최대 길이 검증
-    const longText = 'a'.repeat(101);
-    await detailInput.fill(longText);
-    await expect(detailInput).toHaveValue(longText.substring(0, 100));
-});
-```
-
-**범위:**
-- 입력 필드 검증 (빈 값, 최대 길이, 특수문자 등)
-- 버튼 활성화/비활성화
-- 에러 메시지 표시
-
-**실행 환경:**
-- ✅ Local: 개발 중
-- ✅ CI/CD: 선택적
-
----
-
-### 복잡한 Full E2E는?
-
-#### Full E2E (iframe 처리 포함)
-
-```typescript
-// ⚠️ Full E2E - CI에서 제외, 수동 실행만
-test.skip('주소 검색 전체 플로우 E2E', async ({ page }) => {
-    // iframe 처리 + 전체 플로우
-    // 너무 복잡하고 깨지기 쉬움
-});
-```
-
-**왜 CI에서 제외?**
-1. **너무 느림**: 45초 (Simple E2E의 4.5배)
-2. **불안정함**: iframe 타이밍 이슈, 외부 서비스 의존
-3. **유지보수 어려움**: 다음 우편번호 UI 변경 시 깨짐
-
-**언제 실행?**
-- 수동 테스트: 월 1회
-- 릴리즈 전: 주요 배포 전
-- 문제 발생 시: 디버깅 목적
-
----
-
-## CI/CD 전략
-
-### GitHub Actions 파이프라인
-
-```yaml
-# .github/workflows/playwright-test.yaml
-
-name: Playwright Tests
-
-on:
-  push:
-    branches: [ main, develop ]
-  pull_request:
-    branches: [ main ]
-  schedule:
-    - cron: '0 0 * * *'  # 매일 자정
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        shard: [1, 2]  # 병렬 실행
-
-    steps:
-      # 1. Checkout & Setup
-      - uses: actions/checkout@v3
-      - uses: actions/setup-node@v3
-        with:
-          node-version: 18
-          cache: 'npm'
-
-      # 2. Install
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Install Playwright
-        run: npx playwright install --with-deps
-
-      # 3. Run Tests
-      - name: Run API Tests
-        run: npm run test:api  # 항상 실행 (빠름, 안정적)
-
-      - name: Run Simple E2E Tests
-        run: npm run test:smoke  # Smoke Test만
-
-      # Full E2E는 제외!
-      # - name: Run Full E2E Tests
-      #   run: npm run test:e2e:full
-
-      # 4. Upload Results
-      - name: Upload Allure Report
-        if: always()
-        uses: actions/upload-artifact@v3
-        with:
-          name: allure-results
-          path: allure-results/
-
-      # 5. Slack Notification
-      - name: Send Slack Notification
-        if: always()
-        uses: 8398a7/action-slack@v3
-        with:
-          status: ${{ job.status }}
-          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
-```
-
-### 테스트 실행 시간 목표
-
-| 단계 | 목표 시간 | 현재 시간 | 상태 |
-|------|----------|----------|------|
-| API Test | < 5분 | 2분 | ✅ |
-| Simple E2E | < 3분 | 10초 | ✅ |
-| **Total** | **< 8분** | **2분 10초** | ✅✅ |
-
-### 실패 시 대응
-
-```
-실패 케이스별 대응:
-
-1. API Test 실패
-   → 배포 중단 (Critical!)
-   → 즉시 Slack 알림
-   → 개발팀 확인 필요
-
-2. Simple E2E 실패
-   → 배포 중단
-   → 연동 이슈 확인
-   → 다음 우편번호 서비스 상태 확인
-
-3. Full E2E 실패 (수동 실행 시)
-   → 배포 진행 (블로커 아님)
-   → 이슈 생성
-   → 다음 스프린트에 수정
-```
-
----
-
-## 권장 사항
-
-### ✅ DO
-
-1. **테스트 피라미드 준수**
-   - E2E 10%, Integration 30%, Unit 60%
-
-2. **빠른 테스트 우선**
-   - API Test를 CI의 메인으로
-   - E2E는 Smoke Test만
-
-3. **외부 의존성 최소화**
-   - 외부 서비스는 연동만 확인
-   - 핵심 로직은 API로 검증
-
-4. **명시적 대기 사용**
-   - `waitForSelector()` 사용
-   - timeout 충분히 설정
-
-5. **실패 시 스크린샷/Trace**
-   - 디버깅 용이하도록 자동 저장
-
-### ❌ DON'T
-
-1. **모든 것을 E2E로 테스트**
-   - E2E는 느리고 불안정함
-
-2. **고정 대기 시간 남용**
-   - `waitForTimeout()`은 최소화
-   - `waitForSelector()` 선호
-
-3. **복잡한 테스트를 CI에 포함**
-   - CI는 빠르고 안정적인 테스트만
-
-4. **외부 서비스 내부 테스트**
-   - 다음 우편번호 서비스는 다음이 테스트함
-   - 우리는 연동만 확인
-
-5. **Flaky Test 방치**
-   - 3회 연속 실패 시 즉시 수정 또는 skip
-
----
-
-## 측정 지표
-
-### 테스트 품질 지표
-
-| 지표 | 목표 | 현재 | 측정 방법 |
-|------|------|------|----------|
-| **커버리지** | 80% | 75% | Jest/Istanbul |
-| **성공률** | 95% | 97% | CI 로그 분석 |
-| **실행 시간** | < 10분 | 2분 10초 | GitHub Actions |
-| **Flaky Rate** | < 5% | 2% | 재실행 횟수 |
-
-### 주간 리포트
-
-```markdown
-## 주간 테스트 리포트 (2026-01-06 ~ 2026-01-12)
-
-### 통계
-- 총 실행 횟수: 142회
-- 성공: 138회 (97.2%)
-- 실패: 4회 (2.8%)
-- 평균 실행 시간: 2분 15초
-
-### 주요 실패 케이스
-1. API Test: 주소 저장 500 에러 (2회)
-   → 원인: DB 타임아웃
-   → 해결: Connection Pool 증설
-
-2. Simple E2E: 팝업 열리지 않음 (1회)
-   → 원인: 네트워크 일시적 장애
-   → 해결: 재실행으로 통과
-
-### 개선 사항
-- [ ] API Test timeout 5초 → 10초로 증가
-- [ ] 네트워크 에러 재시도 로직 추가
-```
-
----
-
-## 체크리스트
-
-### 새 테스트 작성 시
-
-- [ ] 테스트 피라미드에서 적절한 레벨인가?
-- [ ] CI 실행 시간 고려했는가? (< 10분)
-- [ ] 외부 의존성 최소화했는가?
-- [ ] 명시적 대기를 사용했는가?
-- [ ] 실패 시 스크린샷/Trace 설정했는가?
-- [ ] 테스트 이름이 명확한가?
-- [ ] 문서화했는가? (README, 주석)
-
-### CI/CD 통합 전
-
-- [ ] Local에서 10회 연속 성공하는가?
-- [ ] 다양한 환경에서 테스트했는가?
-- [ ] 성능 임팩트 분석했는가?
-- [ ] Flaky Test 가능성 검토했는가?
-- [ ] Rollback 계획이 있는가?
-
----
-
-## 참고 자료
-
-- [테스트 피라미드 - Martin Fowler](https://martinfowler.com/bliki/TestPyramid.html)
-- [Playwright Best Practices](https://playwright.dev/docs/best-practices)
-- [주소 검색 가이드](./address-search-guide.md)
-- [iframe 처리 문서](./iframe-challenge.md)
-- [실무 vs 포트폴리오](./실무-vs-포트폴리오.md)
-
----
-
-**작성일**: 2026-01-11
-**버전**: 1.0
-**다음 리뷰**: 2026-02-11
+## 이전 버전 폐기 이유 (2026-11-19)
+
+2026-01-11 버전은 AI가 생성한 일반 템플릿을 그대로 둔 것이었고, 이 레포와 대조해 보니 **실제로 없는 내용**이 들어 있었습니다.
+
+| 이전 문서의 주장 | 레포 대조 결과 |
+|---|---|
+| 커버리지 75% (Jest/Istanbul) | `package.json`에 Jest·Istanbul 없음. 운영 사이트라 코드 커버리지 측정 자체가 불가 |
+| 주소 저장 API 테스트, `npm run test:api` | 해당 테스트·스크립트 없음 |
+| Allure 리포트, shard 2개 병렬 | 실제는 Playwright HTML·JSON 리포트, workers 2 |
+| "DB 타임아웃 → Connection Pool 증설" 주간 리포트 | 외부 사이트라 DB에 손댈 수 없음. 실제로 일어나지 않은 사례 |
+| 테스트 피라미드 Unit 60% / Integration 30% / E2E 10% | 블랙박스 대상이라 Unit 계층이 없음 |
+
+그럴듯하지만 검증되지 않은 수치는 문서 전체의 신뢰를 깎는다고 판단했습니다. 그래서 고치는 대신 폐기하고, 레포에서 확인되는 사실만으로 다시 썼습니다.
