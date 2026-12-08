@@ -24,7 +24,7 @@
 
 **현재 (12-08 CI)**: regression 29 통과 / known issue 3 / 실패 0 / flaky 0
 
-기록: [11-01 테스트 고도화](docs/changes/2026-11-01_test-hardening.md) · [11-19 전략 문서 폐기](docs/changes/2026-11-19_test-strategy-rewrite.md) · [12-08 CI 25일 실패](docs/changes/2026-12-08_ci-runner-and-site-changes.md)
+기록: [11-01 테스트 고도화](docs/changes/2026-11-01_test-hardening.md) · [11-19 전략 문서 폐기](docs/changes/2026-11-19_test-strategy-rewrite.md) · [12-08 CI 25일 실패](docs/changes/2026-12-08_ci-runner-and-site-changes.md) · [12-09 안 쓰는 파일·근거 없는 숫자 정리](docs/changes/2026-12-09_remove-unverified-claims.md)
 
 ---
 
@@ -38,7 +38,7 @@ QA 엔지니어 포트폴리오 프로젝트입니다. Playwright + TypeScript �
 |------|------|
 | **Page Object Model** | 7개 페이지 클래스로 구조화 |
 | **Custom Fixtures** | Page Object를 fixture로 주입하여 테스트 코드 중복 감소 |
-| **데이터 드리븐** | TS fixture 기반 smoke 데이터 + ExcelJS 외부 데이터 예제 |
+| **데이터 드리븐** | 검색어·상품 같은 테스트 데이터를 TS 파일 한 곳에 모아 여러 테스트가 같이 씀 |
 | **접근성 검사** | axe-core 기반 WCAG 2.0 검증 — 알려진 위반은 기준선으로 관리, 신규 critical/serious 위반 시 실패 |
 | **API+UI 하이브리드** | `waitForResponse`로 검색·정렬·장바구니 API 응답을 잡아 화면 결과와 대조 |
 | **실행 결과 분류** | 통과 / flaky(재시도 통과) / known issue(`test.fail`) / 실패 / 스킵 분류표를 Actions 요약·Slack에 표시 |
@@ -59,7 +59,6 @@ QA 엔지니어 포트폴리오 프로젝트입니다. Playwright + TypeScript �
 | Browsers | Chromium, Edge |
 | Reporting | Playwright HTML Report, Slack Block Kit |
 | CI/CD | GitHub Actions |
-| Data | ExcelJS |
 | Accessibility | axe-core |
 
 ---
@@ -88,8 +87,8 @@ PlaywrightQA/
 │   │   │   ├── requires-auth/     # 인증 필요 테스트
 │   │   │   └── *.spec.ts          # 일반 UI 테스트
 │   │   ├── data/
-│   │   │   ├── searchCases.ts     # smoke 검색 데이터
-│   │   │   └── test_case.xlsx     # Excel 데이터 예제
+│   │   │   ├── products.ts        # 상품 데이터
+│   │   │   └── searchCases.ts     # smoke 검색 데이터
 │   │   └── reporters/
 │   │       └── SlackReporter.ts   # Slack 리포터
 │   │
@@ -97,8 +96,9 @@ PlaywrightQA/
 │   │   └── pages.ts               # Page Object fixtures
 │   │
 │   └── utils/
-│       ├── excel_loader.ts        # Excel 로더
-│       └── dataFormat.ts          # 포맷 유틸
+│       ├── dataFormat.ts          # 포맷 유틸
+│       ├── kurlyApi.ts            # 컬리 API 응답 읽기
+│       └── locatorDiagnostics.ts  # 요소 못 찾을 때 원인 기록
 │
 ├── playwright.config.ts
 └── package.json
@@ -201,8 +201,6 @@ for (const { tc_id, search_term } of searchCases) {
 }
 ```
 
-ExcelJS 기반 `test_case.xlsx`와 `excel_loader.ts`는 외부 QA 데이터 연동 예제로 유지합니다.
-
 ### Slack 알림
 
 테스트 종료 시 자동 전송:
@@ -286,7 +284,7 @@ Checkout → 의존성 설치 → 브라우저 설치 → 타입체크(tsc) → 
 
 - **Playwright**: 자동 대기 기능으로 flaky test 감소, TypeScript 타입 시스템 활용
 - **CI/CD**: GitHub Actions Secrets 관리, 캐싱 전략, GitHub Pages 자동 배포
-- **문제 해결**: xlsx → ExcelJS 마이그레이션 (보안 취약점), 인증 테스트 분리로 CI 안정성 확보
+- **문제 해결**: 로그인이 필요한 테스트를 따로 분리해서 CI가 덜 흔들리게 함
 - **실무 감각**: 핵심 시나리오 집중, CI에는 빠르고 안정적인 테스트만 포함
 
 ---

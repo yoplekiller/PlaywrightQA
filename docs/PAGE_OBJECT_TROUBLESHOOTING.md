@@ -182,9 +182,6 @@ goodsSearchResult(name: string): Locator {
 2. TypeScript 반환 타입 명시하기
 3. 메서드 이름 규칙 정하기 (`is...`, `get...`, `click...`)
 
-### 관련 문서
-- [POM_CART_VERIFICATION_GUIDE.md](./POM_CART_VERIFICATION_GUIDE.md)
-- [REFACTORING_GUIDE.md](./REFACTORING_GUIDE.md)
 
 ---
 

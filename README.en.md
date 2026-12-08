@@ -13,6 +13,18 @@
 
 ---
 
+## Can you trust a green (or red) CI? — what actually happened here
+
+| Looked like | Really was | How I found it → fix |
+|---|---|---|
+| Cart quantity test: no failures in CI | Failed **5 of 5** times locally. It only ran in `@smoke`, so CI never ran it | Ran it many times with `--repeat-each` → new locator, 20 of 20 pass |
+| Accessibility test: "expected failure" (`test.fail()`) | Even a page that did not load counted as "expected failure" → it guarded nothing | Kept a list of known problems; fail only on new ones |
+| Price sort failure → "site bug" | Sorting was right. The test read coupon prices from the screen by mistake | Check sort order with the API, check the screen separately |
+| CI red for 25 days (11-14 to 12-08) | **No test ran at all.** `ubuntu-latest` became 26.04 and Playwright install stopped | Pinned the runner to 24.04 → 2 real bugs showed up, both fixed |
+| Test strategy doc | AI-written numbers that were not true (75% coverage etc.) | Checked line by line, threw it away and rewrote it |
+
+**Now (12-08 CI)**: 29 passed / 3 known issues / 0 failed / 0 flaky. Details in Korean: [README.md](./README.md)
+
 ## Project Overview
 
 QA Engineer portfolio — E2E test automation for Kurly, a live e-commerce site, using Playwright + TypeScript.
@@ -23,7 +35,7 @@ QA Engineer portfolio — E2E test automation for Kurly, a live e-commerce site,
 |---------|-------------|
 | **Page Object Model** | 7 page classes for structured automation |
 | **Custom Fixtures** | Page Objects injected through Playwright fixtures |
-| **Data-Driven Testing** | TS smoke data fixtures + ExcelJS external data example |
+| **Data-Driven Testing** | Search words and product data live in one TS file that many tests share |
 | **Accessibility Testing** | WCAG 2.0 validation with axe-core — known site violations tracked as a baseline, fails on any new critical/serious violation |
 | **API+UI Hybrid** | Captures search/sort/cart API responses with `waitForResponse` and cross-checks them against the rendered UI |
 | **Result Classification** | Passed / flaky (passed on retry) / known issue (`test.fail`) / failed / skipped table in the Actions summary and Slack |
@@ -44,7 +56,6 @@ QA Engineer portfolio — E2E test automation for Kurly, a live e-commerce site,
 | Browsers | Chromium, Edge |
 | Reporting | Playwright HTML Report, Slack Block Kit |
 | CI/CD | GitHub Actions |
-| Data | ExcelJS |
 | Accessibility | axe-core |
 
 ---
@@ -73,8 +84,8 @@ PlaywrightQA/
 │   │   │   ├── requires-auth/     # Auth-required tests
 │   │   │   └── *.spec.ts          # General UI tests
 │   │   ├── data/
-│   │   │   ├── searchCases.ts     # Smoke search data
-│   │   │   └── test_case.xlsx     # Excel data example
+│   │   │   ├── products.ts        # Product data
+│   │   │   └── searchCases.ts     # Smoke search data
 │   │   └── reporters/
 │   │       └── SlackReporter.ts   # Slack reporter
 │   │
@@ -82,8 +93,9 @@ PlaywrightQA/
 │   │   └── pages.ts               # Page Object fixtures
 │   │
 │   └── utils/
-│       ├── excel_loader.ts        # Excel loader
-│       └── dataFormat.ts          # Format utilities
+│       ├── dataFormat.ts          # Format utilities
+│       ├── kurlyApi.ts            # Reads Kurly API responses
+│       └── locatorDiagnostics.ts  # Records why an element was not found
 │
 ├── playwright.config.ts
 └── package.json
@@ -183,8 +195,6 @@ for (const { tc_id, search_term } of searchCases) {
 }
 ```
 
-The ExcelJS-based `test_case.xlsx` and `excel_loader.ts` remain as an external QA data integration example.
-
 ### Slack Notifications
 
 Automatic notification on test completion:
@@ -262,7 +272,7 @@ The same workflow checks out the [AutoTC](https://github.com/yoplekiller/AutoTC)
 
 - **Playwright**: Auto-wait reduces flaky tests, TypeScript type system benefits
 - **CI/CD**: GitHub Actions Secrets management, caching strategies, GitHub Pages auto-deploy
-- **Problem Solving**: xlsx → ExcelJS migration (security vulnerability), auth test separation for CI stability
+- **Problem Solving**: Moved login-only tests into their own group so CI breaks less often
 - **Best Practices**: Focus on core scenarios, CI includes only fast and stable tests
 
 ---
