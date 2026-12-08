@@ -11,7 +11,7 @@ on:
 
 jobs:
   ui-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # ubuntu-latest(26.04)는 Playwright 1.59 미지원 → 11-14부터 설치 단계 실패
     steps:
       - name: Checkout code
         uses: actions/checkout@v4

@@ -29,3 +29,6 @@ playwright/.auth/
 
 # 민감한 파일
 auth.json
+
+# 로컬(Windows) 시각 회귀 스냅샷 — CI 기준 이미지는 linux만 커밋
+*-win32.png
