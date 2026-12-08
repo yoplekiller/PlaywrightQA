@@ -15,8 +15,8 @@ export class LoginPage extends BasePage {
     
     constructor(page: Page) {
     super(page);
-    this.usernameInput = page.getByRole('textbox', { name: /아이디를 입력해주세요/i });
-    this.passwordInput = page.getByRole('textbox', { name: /비밀번호를 입력해주세요/i });
+    this.usernameInput = page.getByRole('textbox', { name: /아이디(를 입력해주세요| 5자 이상 입력)/ });
+    this.passwordInput = page.getByRole('textbox', { name: /비밀번호(를 입력해주세요| 10자 이상 입력)/ });
     this.submitButton = page.getByRole('button', { name: /로그인/i });
     this.signupButton = page.getByRole('button', { name: /회원가입/i });
     this.naverLoginButton = page.getByRole('button', { name: /네이버로 계속하기/i });

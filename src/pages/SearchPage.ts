@@ -42,6 +42,8 @@ export class SearchPage extends BasePage {
   }
 
   async clickFirstGoods() {
+    // 검색 결과로 넘어가기 전에 누르면 메인 화면의 추천 상품(/goods/...)을 누르게 됨 → CI에서 '바나나' 대신 다른 상품 상세로 진입(11-12~, 12-08)
+    await this.page.waitForURL(/\/search(?:\?|$)/, { timeout: 10000 });
     await this.firstGoods.waitFor({ state: 'visible', timeout: 10000 });
     await this.firstGoods.click();
   }
