@@ -11,6 +11,21 @@
 
 [Live Test Report](https://yoplekiller.github.io/PlaywrightQA/playwright-report/index.html)
 
+## 초록불(또는 빨간불)을 믿어도 되는가 — 이 저장소에서 실제로 있었던 일
+
+| 겉보기 | 실제 | 찾은 방법 → 고친 것 |
+|---|---|---|
+| 장바구니 수량 테스트: CI에 실패 기록 없음 | 로컬에서 **5/5 실패**. 로케이터가 장바구니 배지의 "1"과 겹침. `@smoke` 전용이라 CI에선 안 돌았음 | `--repeat-each` 반복 측정 → 스테퍼 기준 로케이터, 20/20 |
+| 접근성 테스트: "예상된 실패"(`test.fail()`) | 페이지가 아예 안 떠도 "예상된 실패"로 통과 → 아무것도 지켜주지 않음 | 기준선 방식: 검사 규칙 수 > 20 + 기준선 밖 신규 위반만 실패 |
+| 가격정렬 실패 → "사이트 정렬 결함" | 정렬은 정확했음. 화면의 쿠폰가·첫구매가를 파싱한 **테스트 쪽 오판** | 정렬은 API 응답으로, 화면은 "API 순서대로 그렸나"로 나눠 검증 |
+| Slack: 매일 빨간불 | 알려진 사이트 결함(`test.fail`)까지 실패로 집계 → 새 회귀를 못 알아봄 | `test.outcome()` 기준 통과 / flaky / known issue / 실패 / 스킵 분류 |
+| CI: 25일 연속 실패 (11-14~12-08) | **테스트가 한 번도 안 돌았음.** `ubuntu-latest`가 26.04로 바뀌어 Playwright 설치 단계에서 종료 | 러너 24.04 고정 → 다시 돌자 진짜 결함 2건(검색 결과 로드 전 클릭 경합, 로그인 문구 변경) 드러나서 수정 |
+| 테스트 전략 문서 | 없는 커버리지 75%·Allure·shard 등 AI가 만든 허위 내용 | 레포와 하나씩 대조 → 폐기 후 재작성 |
+
+**현재 (12-08 CI)**: regression 29 통과 / known issue 3 / 실패 0 / flaky 0
+
+기록: [11-01 테스트 고도화](docs/changes/2026-11-01_test-hardening.md) · [11-19 전략 문서 폐기](docs/changes/2026-11-19_test-strategy-rewrite.md) · [12-08 CI 25일 실패](docs/changes/2026-12-08_ci-runner-and-site-changes.md)
+
 ---
 
 ## 프로젝트 소개
