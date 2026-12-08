@@ -240,7 +240,6 @@ The same workflow checks out the [AutoTC](https://github.com/yoplekiller/AutoTC)
 
 - npm + Playwright browser caching
 - Parallel workers (2)
-- **42.8% build time reduction**
 
 ---
 

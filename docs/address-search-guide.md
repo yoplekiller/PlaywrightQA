@@ -442,7 +442,6 @@ test.skip('주소 검색 전체 플로우', async ({ page }) => {
 - [Playwright Frames 문서](https://playwright.dev/docs/frames)
 - [iframe 처리 베스트 프랙티스](./iframe-challenge.md)
 - [테스트 전략 상세](./test-strategy.md)
-- [실무 가이드](./실무-vs-포트폴리오.md)
 
 ---
 
