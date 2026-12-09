@@ -5,7 +5,9 @@
   "scripts": {
     "test": "playwright test src/tests/ui/ --project=chromium --grep \"@regression\"",
     "test:ui": "playwright test src/tests/ui/ --project=chromium --grep \"@regression\"",
-    "test:ui:all": "playwright test src/tests/ui/ --project=chromium --project=Edge --grep \"@regression\"",
+    "test:ui:all": "playwright test src/tests/ui/ --project=chromium --project=Edge --project=firefox --project=webkit --grep \"@regression\"",
+    "test:firefox": "playwright test src/tests/ui/ --project=firefox --grep \"@regression\"",
+    "test:webkit": "playwright test src/tests/ui/ --project=webkit --grep \"@regression\"",
     "test:smoke": "playwright test src/tests/ui/ --project=chromium --grep \"@smoke\"",
     "test:regression": "playwright test src/tests/ui/ --project=chromium --grep \"@regression\"",
     "test:auth": "playwright test --project=chromium-auth --grep \"@auth\"",

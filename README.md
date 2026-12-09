@@ -45,7 +45,7 @@ QA 엔지니어 포트폴리오 프로젝트입니다. Playwright + TypeScript �
 | **시각적 회귀 테스트** | 헤더 영역 픽셀 diff 비교, Docker 기반 기준 이미지로 CI 환경 일치 |
 | **CI/CD** | GitHub Actions 하루 1회 자동 실행 |
 | **Slack 알림** | Block Kit UI 기반 실시간 리포팅 (브라우저별 결과 포함) |
-| **크로스 브라우저** | Chromium + Edge 동시 테스트 |
+| **크로스 브라우저** | Chromium · Edge(Chromium 엔진) · Firefox · WebKit(Safari 엔진) |
 | **자동 배포** | GitHub Pages HTML Report |
 
 ---
@@ -56,7 +56,7 @@ QA 엔지니어 포트폴리오 프로젝트입니다. Playwright + TypeScript �
 |------|------|
 | Framework | Playwright 1.59 |
 | Language | TypeScript 5.8 |
-| Browsers | Chromium, Edge |
+| Browsers | Chromium, Edge, Firefox, WebKit |
 | Reporting | Playwright HTML Report, Slack Block Kit |
 | CI/CD | GitHub Actions |
 | Accessibility | axe-core |
@@ -120,7 +120,9 @@ npx playwright install --with-deps
 # 테스트 실행
 npm test              # Chromium 일반 UI 테스트
 npm run test:ui       # Chromium 일반 UI 테스트
-npm run test:ui:all   # Chromium + Edge 일반 UI 테스트
+npm run test:ui:all   # Chromium + Edge + Firefox + WebKit 일반 UI 테스트
+npm run test:firefox  # Firefox만
+npm run test:webkit   # WebKit(Safari 엔진)만
 npm run test:smoke    # 핵심 검색 smoke 테스트
 npm run test:auth     # 인증 필요 테스트
 npm run typecheck     # TypeScript 타입체크
@@ -206,7 +208,7 @@ for (const { tc_id, search_term } of searchCases) {
 테스트 종료 시 자동 전송:
 - 테스트 상태 (PASSED / FAILED)
 - 성공 / 실패 / 스킵 수량 (TC 기준, 중복 제거)
-- 브라우저별 결과 (chromium / chromium-auth / Edge 독립 집계)
+- 브라우저별 결과 (chromium / chromium-auth / Edge / firefox / webkit 독립 집계)
 - 시작 시각 / 종료 시각 / 소요 시간
 - Report 바로가기 버튼
 

@@ -28,7 +28,7 @@ jobs:
 
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Typecheck
         run: npm run typecheck
@@ -38,8 +38,8 @@ jobs:
           rm -rf playwright-report
           mkdir -p screenshots logs test-results
       
-      # PR: 회귀 테스트를 Chromium + Edge 두 브라우저로 (예전 이름 "smoke"는 실제 동작과 달라서 정정)
-      - name: Run regression tests on Chromium + Edge for pull requests
+      # PR: 회귀 테스트를 Chromium + Edge + Firefox + WebKit 네 프로젝트로 (12-10 Firefox·WebKit 추가)
+      - name: Run regression tests on Chromium + Edge + Firefox + WebKit for pull requests
         if: github.event_name == 'pull_request'
         run: npm run test:ui:all
         env:
@@ -135,7 +135,7 @@ jobs:
         run: |
           echo "## 실행 범위 · 리포트" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "- PR: regression (Chromium + Edge)" >> $GITHUB_STEP_SUMMARY
+          echo "- PR: regression (Chromium + Edge + Firefox + WebKit)" >> $GITHUB_STEP_SUMMARY
           echo "- main/schedule/manual: regression (Chromium, retries 1)" >> $GITHUB_STEP_SUMMARY
           echo "- 실패·flaky trace: Artifacts > ui-playwright-test-results (npx playwright show-trace)" >> $GITHUB_STEP_SUMMARY
           echo "- [View Playwright Report](https://yoplekiller.github.io/PlaywrightQA/playwright-report/index.html)" >> $GITHUB_STEP_SUMMARY
