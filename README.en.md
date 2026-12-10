@@ -42,7 +42,7 @@ QA Engineer portfolio — E2E test automation for Kurly, a live e-commerce site,
 | **Visual Regression Testing** | Pixel-diff comparison of the header region, with Docker-generated baselines to match CI |
 | **CI/CD** | GitHub Actions with 8-hour scheduled runs |
 | **Slack Notifications** | Real-time reporting via Block Kit UI |
-| **Cross-Browser** | Simultaneous Chromium + Edge testing |
+| **Cross-Browser** | Chromium · Edge (Chromium engine) · Firefox · WebKit (Safari engine) |
 | **Auto Deployment** | HTML Report on GitHub Pages |
 
 ---
@@ -53,7 +53,7 @@ QA Engineer portfolio — E2E test automation for Kurly, a live e-commerce site,
 |----------|------------|
 | Framework | Playwright 1.59 |
 | Language | TypeScript 5.8 |
-| Browsers | Chromium, Edge |
+| Browsers | Chromium, Edge, Firefox, WebKit |
 | Reporting | Playwright HTML Report, Slack Block Kit |
 | CI/CD | GitHub Actions |
 | Accessibility | axe-core |
@@ -117,7 +117,9 @@ npx playwright install --with-deps
 # Run tests
 npm test              # Chromium general UI tests
 npm run test:ui       # Chromium general UI tests
-npm run test:ui:all   # Chromium + Edge general UI tests
+npm run test:ui:all   # Chromium + Edge + Firefox + WebKit general UI tests
+npm run test:firefox  # Firefox only
+npm run test:webkit   # WebKit (Safari engine) only
 npm run test:smoke    # Core search smoke test
 npm run test:auth     # Auth-required tests
 npm run typecheck     # TypeScript typecheck
@@ -200,7 +202,7 @@ for (const { tc_id, search_term } of searchCases) {
 Automatic notification on test completion:
 - Test status (PASSED / FAILED)
 - Success/Fail/Skip counts (deduplicated by TC)
-- Per-browser results (chromium / chromium-auth / Edge tracked independently)
+- Per-browser results (chromium / chromium-auth / Edge / firefox / webkit tracked independently)
 - Start/end time, duration
 - Direct link to Report
 

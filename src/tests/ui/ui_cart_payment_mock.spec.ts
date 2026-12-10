@@ -8,6 +8,11 @@ import { products } from '../data/products';
 const PAYMENT_CALCULATE_URL = '**/external-cart/v1/payment/calculate';
 
 test.describe('장바구니 결제금액 계산 (API 목킹)', () => {
+    // 2026-12-10 WebKit 추가 때 발견: kurly.com 은 Service Worker 를 등록하고, WebKit 에서는 이 SW 가
+    // api.kurly.com 요청을 먼저 받아 처리해서 page.route() 목킹이 한 번도 걸리지 않았다(실제 금액이 그대로 표시됨).
+    // Chromium·Firefox 는 SW 가 있어도 걸렸다. 목킹이 필요한 이 파일만 SW 를 막는다(다른 테스트는 실사이트 그대로).
+    test.use({ serviceWorkers: 'block' });
+
     test.beforeEach(async ({ page, mainPage, searchPage, goodsPage }) => {
         await page.goto('/main');
         await page.setViewportSize({ width: 1280, height: 720 });

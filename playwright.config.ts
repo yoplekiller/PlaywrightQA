@@ -58,5 +58,16 @@ export default defineConfig({
             use: { ...devices['Desktop Edge'] },
             testIgnore: ['**/requires-auth/**', '**/setup/**'],
         },
+        // 12-10 추가: Chromium 계열(chromium·Edge) 밖의 엔진. Firefox = Gecko, webkit = Safari 엔진.
+        {
+            name: 'firefox',
+            use: { ...devices['Desktop Firefox'] },
+            testIgnore: ['**/requires-auth/**', '**/setup/**'],
+        },
+        {
+            name: 'webkit',
+            use: { ...devices['Desktop Safari'] },
+            testIgnore: ['**/requires-auth/**', '**/setup/**'],
+        },
     ],
 });

@@ -63,7 +63,7 @@
 
 | 언제 | 무엇을 | 브라우저 |
 |---|---|---|
-| PR | `@regression` (`npm run test:ui:all`) | Chromium + Edge |
+| PR | `@regression` (`npm run test:ui:all`) | Chromium + Edge + Firefox + WebKit |
 | main push, 매일 1회 스케줄, 수동 | `@regression` (`npm run test:ci`, workers 2) | Chromium |
 | 매주 월요일, 수동 | `@visual` 헤더 시각 회귀 (별도 워크플로우) | Chromium |
 | 로컬 | `@smoke`, `@auth` | Chromium |
