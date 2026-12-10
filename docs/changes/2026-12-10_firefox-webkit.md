@@ -38,7 +38,16 @@ Firefox·WebKit regression 첫 실행: **62 통과 / 2 실패**. Firefox는 전�
 | 수정 후 webkit regression 전체 | 32/32 |
 | `npm run typecheck` | 통과 (src 41개 파일 검사 확인) |
 
-CI(ubuntu-24.04)에서 Firefox·WebKit 실행은 아직 확인 안 함 — PR을 열면 처음 돈다.
+## CI 첫 실행 (PR #7, run 48432798093) — 로컬에서 안 보이던 실패 1건
+
+결과: 통과 114 / known issue 12(의도한 `test.fail`) / flaky 1 / **실패 1** → job 실패.
+
+- 실패: `ui_search`(상품 검색 smoke) — Firefox 2회 모두 `page.goto: NS_BINDING_ABORTED`, WebKit 1회 실패 후 재시도 통과(flaky).
+- WebKit 오류 문구가 원인을 그대로 보여 줌: `/main` 이동이 `/search?sword=바나나&page=1` 이동에 끊김.
+  검색 결과 화면은 뜬 뒤 URL을 `&page=1`로 한 번 더 바꾸는데, 테스트는 `/search`가 보이자마자 다음 검색어 반복으로 넘어가 `goto('/main')`이 그 이동과 겹침.
+  Chromium은 겹쳐도 통과, Firefox·WebKit은 이동을 끊음. 로컬(빠른 환경)에서는 겹치지 않아 안 보였음.
+- 수정: 검색어 3개 반복 → **검색어마다 별도 테스트**(새 페이지). 한 검색어가 실패해도 나머지 결과가 가려지지 않는 장점도 있음. regression 테스트 수는 프로젝트당 +2.
+- 검증: `ui_search` × 4브라우저 × `--repeat-each=3` = 36/36.
 
 ## 남은 일
 
