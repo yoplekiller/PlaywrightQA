@@ -48,6 +48,7 @@ Firefox·WebKit regression 첫 실행: **62 통과 / 2 실패**. Firefox는 전�
   Chromium은 겹쳐도 통과, Firefox·WebKit은 이동을 끊음. 로컬(빠른 환경)에서는 겹치지 않아 안 보였음.
 - 수정: 검색어 3개 반복 → **검색어마다 별도 테스트**(새 페이지). 한 검색어가 실패해도 나머지 결과가 가려지지 않는 장점도 있음. regression 테스트 수는 프로젝트당 +2.
 - 검증: `ui_search` × 4브라우저 × `--repeat-each=3` = 36/36.
+- 수정 후 CI(6ae67cc): **통과 124 / known issue 12 / flaky 0 / 실패 0**, 12.8분 (chromium·Edge·firefox·webkit).
 
 ## 남은 일
 
