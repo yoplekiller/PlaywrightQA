@@ -45,7 +45,8 @@ QA 엔지니어 포트폴리오 프로젝트입니다. Playwright + TypeScript �
 | **시각적 회귀 테스트** | 헤더 영역 픽셀 diff 비교, Docker 기반 기준 이미지로 CI 환경 일치 |
 | **CI/CD** | GitHub Actions 하루 1회 자동 실행 |
 | **Slack 알림** | Block Kit UI 기반 실시간 리포팅 (브라우저별 결과 포함) |
-| **크로스 브라우저** | Chromium · Edge(Chromium 엔진) · Firefox · WebKit(Safari 엔진) |
+| **크로스 브라우저** | Chromium · Edge(설치된 실제 Microsoft Edge) · Firefox · WebKit(Safari 엔진, 실제 Safari 아님) |
+| **실행 증적 자동 수집** | 브라우저별·스크립트별 폴더에 `테스트명_결과.png` + 증적 목록 `index.csv` (`QA_EVIDENCE=1`) |
 | **자동 배포** | GitHub Pages HTML Report |
 
 ---
@@ -123,6 +124,7 @@ npm run test:ui       # Chromium 일반 UI 테스트
 npm run test:ui:all   # Chromium + Edge + Firefox + WebKit 일반 UI 테스트
 npm run test:firefox  # Firefox만
 npm run test:webkit   # WebKit(Safari 엔진)만
+npm run test:evidence # 4개 브라우저 + 실행 증적 저장 (evidence/<실행시각>/<브라우저>/<스크립트명>/)
 npm run test:smoke    # 핵심 검색 smoke 테스트
 npm run test:auth     # 인증 필요 테스트
 npm run typecheck     # TypeScript 타입체크
@@ -249,11 +251,27 @@ assert 기반 테스트는 "특정 조건이 참인가"를 검증하지만, 시�
 - 수동 실행 (`workflow_dispatch`)
 - 하루 1회 스케줄
 
+### 실행 증적 자동 수집 (12-21)
+
+테스트마다 끝 화면을 찍어 브라우저별·스크립트별로 쌓습니다. 테스트 코드는 그대로이고, 리포터(`src/tests/reporters/EvidenceReporter.ts`)가 Playwright 첨부 파일을 복사합니다.
+
+```
+evidence/2026-12-21_2313/
+├─ index.csv                         # 브라우저·스크립트·테스트·결과·소요·증적 파일 (엑셀에서 바로 열림)
+├─ chromium/ui_blank_search/공백 입력 시, 팝업 노출 확인_passed.png
+├─ Edge/ui_blank_search/공백 입력 시, 팝업 노출 확인_passed.png
+├─ firefox/ui_sort_button/카테고리별 정렬 동작 및 결과 검증_passed.png
+└─ webkit/...   (실패면 _failed.png + 영상·trace, 재시도면 _retry1)
+```
+
+- 켜기: `npm run test:evidence` 또는 `QA_EVIDENCE=1` (CI는 항상 켬 → Artifact `ui-playwright-evidence`, 30일 보관)
+- 실행 시각 폴더는 실행한 컴퓨터 기준 시각(CI 러너는 UTC)
+
 ### 파이프라인
 
 ```
 Checkout → 의존성 설치 → 브라우저 설치 → 타입체크(tsc) → 테스트 실행(분류표 → Actions 요약)
-→ Artifact 업로드(trace·스크린샷·summary.md) → GitHub Pages 배포 → Slack 알림
+→ Artifact 업로드(trace·스크린샷·summary.md·브라우저별 증적 evidence/) → GitHub Pages 배포 → Slack 알림
 ```
 
 ### AutoTC 연동 (배포 판단 자동화)
