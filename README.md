@@ -261,7 +261,7 @@ evidence/2026-12-21_2313/
 ├─ chromium/ui_blank_search/공백 입력 시, 팝업 노출 확인_passed.png
 ├─ Edge/ui_blank_search/공백 입력 시, 팝업 노출 확인_passed.png
 ├─ firefox/ui_sort_button/카테고리별 정렬 동작 및 결과 검증_passed.png
-└─ webkit/...   (실패면 _failed.png + 영상·trace, 재시도면 _retry1)
+└─ webkit/...   (실패면 _failed.png, 재시도면 _retry1 — 실패 영상·trace는 기존처럼 test-results·HTML 리포트)
 ```
 
 - 켜기: `npm run test:evidence` 또는 `QA_EVIDENCE=1` (CI는 항상 켬 → Artifact `ui-playwright-evidence`, 30일 보관)

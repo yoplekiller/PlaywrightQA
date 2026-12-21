@@ -11,7 +11,7 @@
 
 | 파일 | 변경 |
 |---|---|
-| `src/tests/reporters/EvidenceReporter.ts` (새 파일) | 테스트가 끝날 때 Playwright 첨부(스크린샷, 실패 시 영상·trace)를 `evidence/<실행시각>/<브라우저>/<스크립트명>/<테스트명>_<결과>.png`로 복사, 목록 `index.csv`(BOM, 엑셀용). 파일명의 윈도우 금지문자·태그(`@regression`) 제거, 재시도는 `_retry1` |
+| `src/tests/reporters/EvidenceReporter.ts` (새 파일) | 테스트가 끝날 때 Playwright 첨부 스크린샷을(사용자 결정: 증적은 스크린샷만, 실패 영상·trace는 기존 test-results·HTML 리포트) `evidence/<실행시각>/<브라우저>/<스크립트명>/<테스트명>_<결과>.png`로 복사, 목록 `index.csv`(BOM, 엑셀용). 파일명의 윈도우 금지문자·태그(`@regression`) 제거, 재시도는 `_retry1` |
 | `playwright.config.ts` | `QA_EVIDENCE=1`이면 위 리포터 추가 + `screenshot: 'on'`(평소엔 실패 시에만). `Edge` 프로젝트에 `channel: 'msedge'` |
 | `scripts/run-evidence.cjs`, `package.json` | `npm run test:evidence` — 환경변수를 켜고 4개 브라우저 실행(Windows·Linux 공통, cross-env 추가 안 함) |
 | `.github/workflows/playwright-test.yaml` | 테스트 단계에 `QA_EVIDENCE: '1'`, Artifact `ui-playwright-evidence`(30일), 브라우저 설치에 `msedge` |
@@ -32,11 +32,11 @@
 | chromium regression 전체(검색창만 고친 뒤) | 29 통과(known 3 포함) / 실패 5 = 페이지네이션 4 + 주소 검색 1 |
 | 페이지네이션 수정 후 chromium | 4/4 |
 | 주소 수정 후 chromium ×2회 | 2/2 |
-| **최종: `npm run test:evidence` (4브라우저 regression)** | 136건: 통과 119 · known issue 12(브라우저마다 반응형 2·무료배송 표기 1, 원래 있던 것) · **실패 5** · 11.3분. 증적 134건 저장(138 png + 실패 영상·trace), `index.csv` 136행 |
+| **최종: `npm run test:evidence` (4브라우저 regression)** | 136건: 통과 119 · known issue 12(브라우저마다 반응형 2·무료배송 표기 1, 원래 있던 것) · **실패 5** · 11.3분. 증적 134건 저장(138 png; 이 실행 때는 실패 영상·trace도 복사했으나 이후 스크린샷만으로 변경), `index.csv` 136행 |
 
 ## 남은 것
 
-- **최종 실행 실패 5건은 전부 Firefox·WebKit**(Chromium·Edge는 known 외 전부 통과): firefox 페이지 번호 클릭 1·정렬 버튼 시간초과 1, webkit 정렬 버튼 시간초과 1·API 하이브리드 2. 12-10엔 두 엔진 모두 통과했음 → 사이트 개편 후 엔진별 차이인지 간헐인지 아직 안 봄(각 실패의 영상·trace가 evidence에 있음).
+- **최종 실행 실패 5건은 전부 Firefox·WebKit**(Chromium·Edge는 known 외 전부 통과): firefox 페이지 번호 클릭 1·정렬 버튼 시간초과 1, webkit 정렬 버튼 시간초과 1·API 하이브리드 2. 12-10엔 두 엔진 모두 통과했음 → 사이트 개편 후 엔진별 차이인지 간헐인지 아직 안 봄(실패 영상·trace는 test-results·HTML 리포트).
 - Firefox·WebKit에서 `API 응답 실패 시 서버 오류 안내 모달` 테스트는 통과했는데 끝 스크린샷이 첨부되지 않음(증적 없음 2건) — 원인 미확인.
 - CI 러너(ubuntu-24.04)에서 `msedge` 설치·실행은 PR CI로 확인 필요.
 - CI의 실행 시각 폴더는 러너 시각(UTC).

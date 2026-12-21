@@ -3,7 +3,7 @@ import fs from 'fs';
 import path from 'path';
 
 // 테스트 실행 증적을 브라우저별·스크립트별로 쌓는다.
-//   evidence/<실행시각>/<브라우저>/<스크립트명>/<테스트명>_<결과>.png (+ 실패 시 영상·trace)
+//   evidence/<실행시각>/<브라우저>/<스크립트명>/<테스트명>_<결과>.png (스크린샷만)
 //   evidence/<실행시각>/index.csv  — 증적 목록(엑셀에서 바로 열림)
 // 켜기: 환경변수 QA_EVIDENCE=1 (playwright.config.ts 가 이때 screenshot 'on' 으로 바꿈).
 // 스크린샷은 Playwright 가 테스트 끝에 찍은 첨부 파일을 복사만 한다(테스트 코드 수정 없음, 원본 그대로).
@@ -63,16 +63,9 @@ class EvidenceReporter implements Reporter {
     let shotIndex = 0;
     for (const a of result.attachments) {
       if (!a.path || !fs.existsSync(a.path)) continue;
-      let suffix: string;
-      if (a.contentType === 'image/png' && a.name === 'screenshot') {
-        suffix = shotIndex++ === 0 ? '.png' : `_${shotIndex}.png`;
-      } else if (a.contentType.startsWith('video/')) {
-        suffix = path.extname(a.path) || '.webm';
-      } else if (a.name === 'trace') {
-        suffix = '_trace.zip';
-      } else {
-        continue; // 스냅샷 비교 이미지·진단 텍스트 등은 HTML 리포트에서 봄
-      }
+      // 증적은 스크린샷만. 실패 영상·trace 는 지금처럼 test-results/·HTML 리포트에서 봄.
+      if (a.contentType !== 'image/png' || a.name !== 'screenshot') continue;
+      const suffix = shotIndex++ === 0 ? '.png' : `_${shotIndex}.png`;
       fs.mkdirSync(dir, { recursive: true });
       const dest = path.join(dir, base + suffix);
       fs.copyFileSync(a.path, dest);
