@@ -11,7 +11,7 @@ import { test, expect } from '@playwright/test';
 test('메인 페이지 헤더 시각적 회귀 검사 @visual', async ({ page }) => {
     await page.goto('/main');
 
-    const searchBox = page.getByRole('textbox', { name: /^검색어를 입력해주세요$/i });
+    const searchBox = page.getByRole('searchbox', { name: /^검색$/ });
     await searchBox.waitFor({ state: 'visible' });
 
     await expect(page).toHaveScreenshot('header.png', {

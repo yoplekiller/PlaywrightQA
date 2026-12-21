@@ -19,7 +19,8 @@
     "test:smoke:headed": "playwright test src/tests/ui/ --project=chromium --grep \"@smoke\" --headed",
     "test:debug": "playwright test src/tests/ui/ --project=chromium --grep \"@smoke\" --debug",
     "typecheck": "tsc --noEmit",
-    "report": "npx playwright show-report"
+    "report": "npx playwright show-report",
+    "test:evidence": "node scripts/run-evidence.cjs src/tests/ui/ --project=chromium --project=Edge --project=firefox --project=webkit --grep \"@regression\""
   },
   "dependencies": {
     "axios": "^1.9.0",

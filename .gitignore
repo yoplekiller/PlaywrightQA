@@ -32,3 +32,6 @@ auth.json
 
 # 로컬(Windows) 시각 회귀 스냅샷 — CI 기준 이미지는 linux만 커밋
 *-win32.png
+
+# 12-21 브라우저별 실행 증적 (QA_EVIDENCE=1)
+evidence/

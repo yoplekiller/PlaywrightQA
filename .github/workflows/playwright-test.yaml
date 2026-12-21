@@ -28,7 +28,7 @@ jobs:
 
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps chromium firefox webkit msedge  # Edge 프로젝트는 channel msedge(실제 Edge, 12-21)
 
       - name: Typecheck
         run: npm run typecheck
@@ -44,6 +44,7 @@ jobs:
         run: npm run test:ui:all
         env:
           SLACK_WEBHOOK_TS: ${{ secrets.SLACK_WEBHOOK_TS }}
+          QA_EVIDENCE: '1'  # 브라우저별 실행 증적 → evidence/ (12-21)
           PLAYWRIGHT_REPORT_URL: https://yoplekiller.github.io/PlaywrightQA/playwright-report/index.html
 
       # 예전엔 실행 후 test-results/*.zip 을 지워서 재시도 때 남는 trace 까지 삭제됐다 → 실패 원인 분석 불가. 이제 보존해서 업로드.
@@ -52,6 +53,7 @@ jobs:
         run: npm run test:ci
         env:
           SLACK_WEBHOOK_TS: ${{ secrets.SLACK_WEBHOOK_TS }}
+          QA_EVIDENCE: '1'  # 브라우저별 실행 증적 → evidence/ (12-21)
           PLAYWRIGHT_REPORT_URL: https://yoplekiller.github.io/PlaywrightQA/playwright-report/index.html
 
       - name: Checkout AutoTC (release report module)
@@ -89,6 +91,15 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report
+          retention-days: 30
+
+      - name: Upload evidence (브라우저별·스크립트별 증적 + index.csv)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-playwright-evidence
+          path: evidence
+          if-no-files-found: ignore
           retention-days: 30
 
       - name: Upload screenshots

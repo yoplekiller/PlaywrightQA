@@ -20,18 +20,19 @@ export class MainPage extends BasePage {
 
     constructor(page: Page) {
         super(page);
-        this.searchBox = page.getByRole('textbox', { name: /^검색어를 입력해주세요$/i })
+        this.searchBox = page.getByRole('searchbox', { name: /^검색$/ })
         this.loginButton = page.getByText('로그인');
         this.userProfileLink = page.getByRole('link', {name: /.+님$/i});
         this.marketButton = page.getByRole('button', { name: /마켓컬리/i });
         this.beautyButton = page.getByRole('button', { name: /뷰티컬리/i });
         this.likeButton = page.getByRole('button', { name: /찜하기/i });
-        this.searchButton = page.getByRole('button', { name: /검색|submit/i });
+        this.searchButton = page.getByRole('button', { name: '검색하기', exact: true });
 
-        // Header icon buttons have no accessible name. The address button is the first
-        // empty icon button after the search submit button.
-        this.addressButton = page.locator('button').filter({ hasText: /^$/ }).nth(1);
-        this.addressSearchButton = page.locator('button', { hasText: /^주소 검색$/ });
+        // 헤더 아이콘 버튼에 이름이 생김(12-21 확인): 예전 '이름 없는 버튼 중 2번째'는 이제 '검색하기'를 잡는다.
+        // 접근성 이름에 툴팁 문구가 합쳐져 바뀌므로 aria-label 속성으로 찾는다.
+        this.addressButton = page.locator('button[aria-label="배송지 설정"]');
+        // 툴팁 안 버튼 글자 '주소 검색' → '주소'(12-21 확인)
+        this.addressSearchButton = page.getByRole('tooltip').getByRole('button', { name: /^주소( 검색)?$/ });
 
     }
 

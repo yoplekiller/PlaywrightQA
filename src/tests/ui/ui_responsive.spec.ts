@@ -21,7 +21,7 @@ import { test, expect } from '@playwright/test';
           await page.goto('/main');
 
           // 검색창 존재 확인
-          const searchBox = page.getByRole('textbox', { name: /^검색어를 입력해주세요$/i });
+          const searchBox = page.getByRole('searchbox', { name: /^검색$/ });
           await expect(searchBox).toBeVisible();
 
           // 콘텐츠가 뷰포트 밖으로 삐져나가 가로 스크롤이 생기지 않는지 확인
