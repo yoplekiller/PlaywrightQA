@@ -14,6 +14,7 @@ export class SearchPage extends BasePage {
   private readonly prevPageIcon: Locator;
   private readonly nextPageIcon: Locator;
   private readonly lastPageIcon: Locator;
+  private readonly pagination: Locator;
 
   constructor(page: Page) {
     super(page);
@@ -27,14 +28,13 @@ export class SearchPage extends BasePage {
     this.firstGoods = this.productItems.first();
     this.noResultMessage = page.locator('body').filter({ hasText: /검색.*없|상품.*없|결과.*없/ });
 
-    // Pagination controls at the bottom of the search results grid. The icons themselves are
-    // tiny (~5-9px) <img> elements, too small to click reliably, so we key off their Korean alt
-    // text (stable across deployments, unlike the surrounding CSS-in-JS hashed classes) and then
-    // climb to the enclosing <a>, which has a much larger (34x34px) hit area.
-    this.firstPageIcon = page.getByAltText('처음 페이지로 이동하기 아이콘').locator('xpath=..');
-    this.prevPageIcon = page.getByAltText('이전 페이지로 이동하기 아이콘').locator('xpath=..');
-    this.nextPageIcon = page.getByAltText('다음 페이지로 이동하기 아이콘').locator('xpath=..');
-    this.lastPageIcon = page.getByAltText('마지막 페이지로 이동하기 아이콘').locator('xpath=..');
+    // 검색 결과 하단 페이지네이션. 사이트 개편(12-21 확인)으로 <a>+아이콘 이미지(alt) 구조에서
+    // navigation "페이지 이동" 안의 이름 있는 <button>(처음/이전 페이지/N 페이지/다음 페이지/마지막)으로 바뀜.
+    this.pagination = page.getByRole('navigation', { name: '페이지 이동' });
+    this.firstPageIcon = this.pagination.getByRole('button', { name: '처음', exact: true });
+    this.prevPageIcon = this.pagination.getByRole('button', { name: '이전 페이지', exact: true });
+    this.nextPageIcon = this.pagination.getByRole('button', { name: '다음 페이지', exact: true });
+    this.lastPageIcon = this.pagination.getByRole('button', { name: '마지막', exact: true });
   }
 
   async getFirstGoodsName(): Promise<string> {
@@ -186,7 +186,7 @@ export class SearchPage extends BasePage {
 
   async clickPageNumber(pageNumber: number) {
     const previousFirstHref = await this.productItems.first().getAttribute('href').catch(() => null);
-    const pageLink = this.page.locator('a', { hasText: new RegExp(`^${pageNumber}$`) }).first();
+    const pageLink = this.pagination.getByRole('button', { name: `${pageNumber} 페이지`, exact: true });
     await pageLink.scrollIntoViewIfNeeded();
     await pageLink.click();
     await this.waitForPageParam(pageNumber, previousFirstHref);
