@@ -1,0 +1,141 @@
+{
+  "testTitle": "무료배송(배송비 0원) 표기가 결제금액 패널과 상품 요약 줄에서 일치해야 한다 @regression",
+  "status": "timedOut",
+  "expectedStatus": "passed",
+  "url": "https://www.kurly.com/main",
+  "pageTitle": "컬리 - 마켓컬리/뷰티컬리",
+  "classification": {
+    "failureType": "locator-or-wait-condition",
+    "ownerHint": "automation",
+    "recommendedAction": "Check the current DOM and update the Page Object locator or wait condition."
+  },
+  "errorSummary": "\u001b[31mTest timeout of 70000ms exceeded while running \"beforeEach\" hook.\u001b[39m",
+  "locatorCandidates": [
+    {
+      "role": null,
+      "name": "",
+      "text": "지금 가입하고 최대 1만 2천원 할인 쿠폰 받아가세요!",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "배너 하루 안보기",
+      "text": "",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "회원가입",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "로그인",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "고객센터",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "마켓컬리",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "뷰티컬리",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "검색",
+      "text": "",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "검색하기",
+      "text": "",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "배송지 설정",
+      "text": "",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "찜한 상품",
+      "text": "",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "장바구니 0개",
+      "text": "",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "카테고리",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "베스트",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "세일",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "패션",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "리빙",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "신상",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "특가/혜택",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "샛별·하루배송안내",
+      "testId": null
+    },
+    {
+      "role": null,
+      "name": "",
+      "text": "광고",
+      "testId": null
+    }
+  ]
+}
